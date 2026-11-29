@@ -28,8 +28,8 @@ Shield LDAP uses the existing Shield user, identity, and login tables.
 
 ### Stable Release
 
-Install a stable release from [Packagist](https://packagist.org/packages/maniaba/shield-ldap)
-once one is available. Run Composer from your application's root directory.
+Install a stable release with Composer from your application's root directory.
+[Shield LDAP on Packagist](https://packagist.org/packages/maniaba/shield-ldap)
 
 ```console
 composer require maniaba/shield-ldap
@@ -41,6 +41,8 @@ constraint when installing the package.
 ```console
 composer require 'codeigniter4/shield:~1.4.1' maniaba/shield-ldap
 ```
+
+For an existing installation, follow the [upgrade guide](../upgrading/1.0-to-1.1.0.md).
 
 ### Development Branch
 
