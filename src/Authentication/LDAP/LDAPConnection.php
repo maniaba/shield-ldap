@@ -60,6 +60,7 @@ final readonly class LDAPConnection
         public ?array $groupMappings = null,
         public bool $syncGroupsOnLogin = true,
         public bool $syncProfileOnLogin = true,
+        public ?string $contactEmailAttribute = null,
     ) {
         $mappings = $groupMappings ?? [];
 
@@ -105,6 +106,10 @@ final readonly class LDAPConnection
             LDAPFilter::validateAttribute($attribute);
         }
 
+        if ($contactEmailAttribute !== null) {
+            LDAPFilter::validateAttribute($contactEmailAttribute);
+        }
+
         foreach ($mappings as $group => $dn) {
             if (trim($group) === '' || strtolower($group) !== $group || ! self::isValidBaseDn($dn)) {
                 throw new LDAPException(LDAPReason::InvalidConfiguration);
@@ -113,6 +118,21 @@ final readonly class LDAPConnection
 
         // A closure keeps the secret out of JSON, var_export(), and serialization.
         $this->readBindPassword = static fn (): string => $bindPassword;
+    }
+
+    /**
+     * @return list<string>
+     *
+     * @internal
+     */
+    public function profileAttributeNames(): array
+    {
+        $attributes = array_values($this->profileAttributes);
+        if ($this->contactEmailAttribute !== null) {
+            $attributes[] = $this->contactEmailAttribute;
+        }
+
+        return $attributes;
     }
 
     /**

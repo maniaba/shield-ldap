@@ -59,8 +59,9 @@ final readonly class LDAPUserResolver
         array $localAccounts = [],
         ?array $groups = null,
         ?Closure $provisioningProfile = null,
+        ?LDAPContactEmail $contactEmail = null,
     ): User {
-        return $this->profiles->resolve($connectionId, $externalId, $profile, $provision, $updateProfile, $localAccounts, $groups, $provisioningProfile);
+        return $this->profiles->resolve($connectionId, $externalId, $profile, $provision, $updateProfile, $localAccounts, $groups, $provisioningProfile, $contactEmail);
     }
 
     /**

@@ -22,6 +22,7 @@ use CodeIgniter\Test\StreamFilterTrait;
 use Config\Services;
 use Generator;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPConnection;
+use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPContactEmail;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPUserEnumerationInterface;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPUserResolver;
 use Maniaba\ShieldLDAP\Config\AuthLDAP;
@@ -108,6 +109,39 @@ final class LDAPSyncCommandTest extends DatabaseTestCase
         $this->assertSame('local@example.test', $identity?->secret);
         $this->assertNotNull($identity->secret2);
         $this->assertTrue(password_verify('local-test-password', $identity->secret2));
+    }
+
+    public function testEmailOnlySynchronizationPreviewsAndUpdatesExistingIdentityMetadata(): void
+    {
+        $this->config->connections['corporate']['contactEmailAttribute'] = 'mail';
+
+        $users = auth()->getProvider();
+        $id    = $users->insert(['username' => 'alice', 'active' => true]);
+        $user  = $users->findById($id);
+        $this->assertNotNull($user);
+        $user->createEmailIdentity(['email' => 'login@example.test', 'password' => 'local-test-password']);
+        $linked = (new LDAPUserResolver($users))->link('corporate', 'stable-id', $id);
+        $link   = $linked->getIdentities(LDAPUserResolver::ID_TYPE)[0];
+        $extras = model(UserIdentityModel::class);
+        $extras->update($link->id, ['extra' => '{"application":{"keep":true}}']);
+
+        $entry                       = self::entry('alice', 'stable-id');
+        $entry['attributes']['mail'] = ['directory@example.test'];
+        $this->directory->expects($this->exactly(3))->method('scanUsers')
+            ->willReturnOnConsecutiveCalls([$entry], [$entry], [self::entry('alice', 'stable-id')]);
+
+        $this->assertSame(EXIT_SUCCESS, service('commands')->run(self::COMMAND, ['corporate']));
+        $this->assertStringContainsString('would_update=1', $this->getStreamFilterBuffer());
+        $this->seeInDatabase($this->tables['identities'], ['id' => $link->id, 'extra' => '{"application":{"keep":true}}']);
+
+        $this->assertSame(EXIT_SUCCESS, service('commands')->run(self::COMMAND, ['corporate', 'apply' => null]));
+        $updated = $users->findById($id);
+        $this->assertNotNull($updated);
+        $this->assertSame('directory@example.test', LDAPContactEmail::forUser($updated, 'corporate'));
+        $this->assertSame('login@example.test', $updated->email);
+
+        $this->assertSame(EXIT_SUCCESS, service('commands')->run(self::COMMAND, ['corporate', 'apply' => null]));
+        $this->seeInDatabase($this->tables['identities'], ['id' => $link->id, 'extra' => '{"application":{"keep":true}}']);
     }
 
     public function testConflictWithUnlinkedLocalUsernameDoesNotWriteAnIdentity(): void

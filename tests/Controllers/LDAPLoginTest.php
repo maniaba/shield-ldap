@@ -26,6 +26,7 @@ use CodeIgniter\Test\FeatureTestTrait;
 use Config\Services;
 use Maniaba\ShieldLDAP\Authentication\Authenticators\LDAP;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPConnection;
+use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPContactEmail;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPDirectoryInterface;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPUserResolver;
 use Maniaba\ShieldLDAP\Authentication\LDAP\MultiBaseLDAPDirectoryInterface;
@@ -111,6 +112,24 @@ final class LDAPLoginTest extends DatabaseTestCase
         $this->seeInDatabase($this->tables['logins'], ['user_id' => $user->id, 'success' => 1]);
         $this->dontSeeInDatabase($this->tables['remember_tokens'], ['user_id' => $user->id]);
         $this->assertNull(session('_ci_old_input'));
+    }
+
+    public function testDirectoryLoginStoresTheConfiguredContactInTheLdapIdentity(): void
+    {
+        $this->ldap->connections['example']['contactEmailAttribute'] = 'mail';
+        $entry                                                       = $this->entry();
+        $entry['attributes']['mail']                                 = ['directory@example.test'];
+        $this->directory->expects($this->once())->method('authenticate')
+            ->with($this->isInstanceOf(LDAPConnection::class), 'dc=example,dc=com', $this->isString(), ['entryUUID', 'uid', 'mail'])
+            ->willReturn($entry);
+
+        $response = $this->post('/login', ['username' => 'directory-user', 'password' => 'directory-secret']);
+        $response->assertStatus(302);
+
+        $user = auth('session')->user();
+        $this->assertInstanceOf(User::class, $user);
+        $this->assertSame('directory@example.test', LDAPContactEmail::forUser($user, 'example'));
+        $this->assertNull($user->getEmailIdentity());
     }
 
     public function testDirectoryLoginGrantsMappedGroupsFromTheSelectedConnection(): void

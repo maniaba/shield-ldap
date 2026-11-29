@@ -54,6 +54,32 @@ Use `shield:ldap-sync` from a trusted administrative shell to preview and apply
 provisioning and mapped profile updates in bulk.
 [Synchronize Users](../commands/ldap-sync.md)
 
+## Synchronize a Directory Contact Email
+
+Set `'contactEmailAttribute' => 'mail'` on the connection in
+**app/Config/AuthLDAP.php**. Declare the key in the connection array to
+override it through `authldap.connections.<id>.contactEmailAttribute`.
+The option defaults to `null`.
+
+The contact is stored in `extra` on the user's existing `ldap` identity.
+It synchronizes on provisioning and alongside profile updates during sign-in
+and `shield:ldap-sync`, using the same update settings. A missing, invalid,
+or multi-valued address clears the stored contact when synchronization runs.
+Group-only sync skips the contact. Existing JSON metadata is preserved.
+If `extra` contains opaque data, the package leaves it intact and skips the
+contact for that identity. Repairing a link clears the previous contact.
+
+Read the address from a Shield user for a given connection.
+
+```php
+use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPContactEmail;
+
+$user = auth()->user();
+$email = $user === null ? null : LDAPContactEmail::forUser($user, 'corporate');
+```
+
+Shield's `$user->email` still returns the email/password identity address.
+
 ## Linking an Existing Shield User
 
 During migration, start with provisioning disabled. You can keep LDAP web
