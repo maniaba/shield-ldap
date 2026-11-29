@@ -1269,7 +1269,8 @@ directory. Applications can also override that service in
 yields users matching <code>loginFilter</code> and <code>eligibilityFilter</code> from all effective
 user search bases. Use the service account over verified TLS. Yield entries
 with a <code>dn</code> and an <code>attributes</code> map of lowercase attribute names to lists of
-strings. Include the configured immutable ID and mapped profile attributes.
+strings. Include the configured immutable ID and mapped profile and identity
+attributes.
 Throw <code>LDAPException</code> if the scan is incomplete.
 The <code>ldapUserEnumeration()</code> service uses this capability on the configured
 directory and can be overridden separately. The native scan exposes

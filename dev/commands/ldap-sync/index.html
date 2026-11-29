@@ -1135,9 +1135,9 @@
 
 <h1 id="synchronize-users">Synchronize Users</h1>
 <p>Use <code>shield:ldap-sync</code> to provision eligible directory accounts and update
-mapped profiles on linked Shield users. The search uses LDAP paged results
-and combines <code>loginFilter</code> and <code>eligibilityFilter</code> across the configured
-<code>userBaseDn</code> values, or <code>baseDn</code> when <code>userBaseDn</code> is omitted.</p>
+mapped profiles and identity attributes on linked Shield users. The search
+uses LDAP paged results and combines <code>loginFilter</code> and <code>eligibilityFilter</code>
+across the configured <code>userBaseDn</code> values, or <code>baseDn</code> when <code>userBaseDn</code> is omitted.</p>
 <div class="highlight"><pre><span></span><code><span class="go">php spark shield:ldap-sync corporate</span>
 <span class="go">php spark shield:ldap-sync corporate --apply</span>
 </code></pre></div>
@@ -1161,6 +1161,10 @@ and combines <code>loginFilter</code> and <code>eligibilityFilter</code> across 
 <td><code>profileAttributes</code></td>
 <td>Maps writable Shield fields to LDAP attributes. Map <code>username</code> when provisioning users.</td>
 </tr>
+<tr>
+<td><code>identityAttributes</code></td>
+<td>Maps single-valued LDAP attributes to metadata in the user's LDAP identity. Attribute-only updates appear in the preview.</td>
+</tr>
 </tbody>
 </table>
 <p>Synchronization matches existing links by immutable directory identifier and
@@ -1182,10 +1186,10 @@ interrupted, rerun the command from the beginning. Existing links identify
 users already processed. Deleted or disabled directory accounts keep their
 current local status. Review and update their Shield access through your
 application’s offboarding process.</p>
-<p>The command stages mapped profile values in memory up to PHP’s
+<p>The command stages mapped profile and identity values in memory up to PHP’s
 <code>php://temp</code> threshold of 2 MiB. Larger scans can spill into PHP’s system
 temporary directory. Use a restricted temporary directory on the host when
-processing sensitive profile attributes.</p>
+processing sensitive directory attributes.</p>
 <h2 id="synchronize-only-groups">Synchronize Only Groups</h2>
 <p>Use <code>--groups-only</code> to reconcile <a href="../../getting_started/configuration/#map-ldap-groups-to-shield-groups">mapped LDAP groups</a>
 for existing Shield users linked to one connection. Run the preview, then use

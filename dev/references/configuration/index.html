@@ -1241,6 +1241,11 @@ is called. Use <code>connectionIds()</code> to list configured IDs.</p>
 <td>Map of writable Shield user fields to single-valued directory attributes. Map <code>username</code> when provisioning users.</td>
 </tr>
 <tr>
+<td><code>identityAttributes</code></td>
+<td><code>[]</code></td>
+<td>Map of metadata keys to single-valued LDAP attributes stored in the linked identity's <code>extra</code>. See <a href="../../guides/user_management/#synchronize-ldap-identity-attributes">Synchronize LDAP identity attributes</a>.</td>
+</tr>
+<tr>
 <td><code>groupMappings</code></td>
 <td><code>null</code></td>
 <td>Map from existing Shield group keys to full LDAP group DNs on this connection. An empty array withdraws prior grants when group synchronization runs. <code>null</code> disables group management. See <a href="../../getting_started/configuration/#map-ldap-groups-to-shield-groups">Map LDAP Groups to Shield Groups</a>.</td>
@@ -1253,7 +1258,7 @@ is called. Use <code>connectionIds()</code> to list configured IDs.</p>
 <tr>
 <td><code>syncProfileOnLogin</code></td>
 <td><code>true</code></td>
-<td>Allows mapped profile updates for existing Shield users during LDAP sign-in when <code>updateProfile</code> is enabled. Provisioning still uses mapped fields when enabled. The Spark command uses <code>updateProfile</code> independently.</td>
+<td>Allows synchronization of mapped profile and identity attributes for existing users during LDAP sign-in when <code>updateProfile</code> is enabled. Provisioning uses the mappings when enabled. The Spark command uses <code>updateProfile</code> independently.</td>
 </tr>
 <tr>
 <td><code>provisionUsers</code></td>
@@ -1268,7 +1273,7 @@ is called. Use <code>connectionIds()</code> to list configured IDs.</p>
 <tr>
 <td><code>updateProfile</code></td>
 <td><code>true</code></td>
-<td>Updates mapped attributes on existing linked users during successful directory checks and synchronization. When <code>false</code>, mappings still apply on provisioning.</td>
+<td>Updates mapped profile and identity attributes on existing linked users during sign-in profile synchronization and <code>shield:ldap-sync</code>. When <code>false</code>, mappings apply only on provisioning.</td>
 </tr>
 </tbody>
 </table>
