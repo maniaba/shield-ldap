@@ -12,8 +12,7 @@
   `LDAPIdentityAttributes::forUser($user, $connectionId, $key)`.
 
 Identity attribute synchronization is opt-in and uses Shield's existing
-identity table. See the [user management guide](docs/guides/user_management.md#synchronize-ldap-identity-attributes)
-for configuration and upgrade details.
+identity table. [Upgrade from 1.0 to 1.1.0](docs/upgrading/1.0-to-1.1.0.md)
 
 ## v1.0.0
 

@@ -69,6 +69,8 @@ nav:
   - Getting Started:
     - Installation: getting_started/install.md
     - Configuration: getting_started/configuration.md
+  - Upgrading:
+    - Upgrade from 1.0 to 1.1.0: upgrading/1.0-to-1.1.0.md
   - Quick Start Guide:
     - Using LDAP Authentication: quick_start_guide/using_ldap_auth.md
   - Guides:

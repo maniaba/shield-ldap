@@ -14,6 +14,8 @@ Select **Development** if you installed `dev-develop`.
 2. [Configure the directory](getting_started/configuration.md) using the Active Directory or OpenLDAP example.
 3. [Enable LDAP web login](quick_start_guide/using_ldap_auth.md) in your application's routes and sign-in form.
 
+For existing installations, see [Upgrade from 1.0 to 1.1.0](upgrading/1.0-to-1.1.0.md).
+
 ## Guides and References
 
 - [Login eligibility](guides/login_eligibility.md) covers login attributes, filters, and group-based sign-in restrictions.
