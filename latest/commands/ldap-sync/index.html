@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://maniaba.github.io/shield-ldap/1.0.0/commands/ldap-sync/">
+        <link rel="canonical" href="https://maniaba.github.io/shield-ldap/1.1.0/commands/ldap-sync/">
       
       
         <link rel="prev" href="../ldap-link/">
@@ -439,7 +439,7 @@
   <span class="md-ellipsis">
     
   
-    Quick Start Guide
+    Upgrading
   
 
     
@@ -452,6 +452,88 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Upgrading
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../upgrading/1.0-to-1.1.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade from 1.0 to 1.1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -511,10 +593,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
             
   
   
@@ -532,8 +614,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -651,10 +733,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -672,8 +754,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -897,10 +979,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -918,8 +1000,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1134,9 +1216,9 @@
 
 <h1 id="synchronize-users">Synchronize Users</h1>
 <p>Use <code>shield:ldap-sync</code> to provision eligible directory accounts and update
-mapped profiles on linked Shield users. The search uses LDAP paged results
-and combines <code>loginFilter</code> and <code>eligibilityFilter</code> across the configured
-<code>userBaseDn</code> values, or <code>baseDn</code> when <code>userBaseDn</code> is omitted.</p>
+mapped profiles and identity attributes on linked Shield users. The search
+uses LDAP paged results and combines <code>loginFilter</code> and <code>eligibilityFilter</code>
+across the configured <code>userBaseDn</code> values, or <code>baseDn</code> when <code>userBaseDn</code> is omitted.</p>
 <div class="highlight"><pre><span></span><code><span class="go">php spark shield:ldap-sync corporate</span>
 <span class="go">php spark shield:ldap-sync corporate --apply</span>
 </code></pre></div>
@@ -1160,6 +1242,10 @@ and combines <code>loginFilter</code> and <code>eligibilityFilter</code> across 
 <td><code>profileAttributes</code></td>
 <td>Maps writable Shield fields to LDAP attributes. Map <code>username</code> when provisioning users.</td>
 </tr>
+<tr>
+<td><code>identityAttributes</code></td>
+<td>Maps single-valued LDAP attributes to metadata in the user's LDAP identity. Attribute-only updates appear in the preview.</td>
+</tr>
 </tbody>
 </table>
 <p>Synchronization matches existing links by immutable directory identifier and
@@ -1181,10 +1267,10 @@ interrupted, rerun the command from the beginning. Existing links identify
 users already processed. Deleted or disabled directory accounts keep their
 current local status. Review and update their Shield access through your
 application’s offboarding process.</p>
-<p>The command stages mapped profile values in memory up to PHP’s
+<p>The command stages mapped profile and identity values in memory up to PHP’s
 <code>php://temp</code> threshold of 2 MiB. Larger scans can spill into PHP’s system
 temporary directory. Use a restricted temporary directory on the host when
-processing sensitive profile attributes.</p>
+processing sensitive directory attributes.</p>
 <h2 id="synchronize-only-groups">Synchronize Only Groups</h2>
 <p>Use <code>--groups-only</code> to reconcile <a href="../../getting_started/configuration/#map-ldap-groups-to-shield-groups">mapped LDAP groups</a>
 for existing Shield users linked to one connection. Run the preview, then use
