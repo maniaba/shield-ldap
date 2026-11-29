@@ -25,7 +25,7 @@ use Throwable;
 /**
  * Provisions eligible directory users and synchronizes their mapped local fields.
  *
- * @phpstan-type ProfileChange array{status: SyncStatus, user: ?User, fields: array<string, string|null>, loginFailure?: LDAPReason, contact?: array{identity: ?UserIdentity, extra: ?string}}
+ * @phpstan-type ProfileChange array{status: SyncStatus, user: ?User, fields: array<string, string|null>, loginFailure?: LDAPReason, metadata?: array{identity: ?UserIdentity, extra: ?string}}
  */
 final readonly class LDAPProfileSynchronizer
 {
@@ -56,13 +56,13 @@ final readonly class LDAPProfileSynchronizer
         array $localAccounts = [],
         ?array $groups = null,
         ?Closure $provisioningProfile = null,
-        ?LDAPContactEmail $contactEmail = null,
+        ?LDAPIdentityAttributes $identityAttributes = null,
     ): User {
         $key     = LDAPIdentityPersistence::key($connectionId, $externalId);
         $profile = $this->validateProfile($profile);
 
-        return $this->identities->transaction(function () use ($connectionId, $key, $profile, $provision, $updateProfile, $localAccounts, $groups, $provisioningProfile, $contactEmail): User {
-            $change = $this->prepareChange($key, $profile, $provision, $updateProfile, $localAccounts, $provisioningProfile, $contactEmail);
+        return $this->identities->transaction(function () use ($connectionId, $key, $profile, $provision, $updateProfile, $localAccounts, $groups, $provisioningProfile, $identityAttributes): User {
+            $change = $this->prepareChange($key, $profile, $provision, $updateProfile, $localAccounts, $provisioningProfile, $identityAttributes);
 
             if (isset($change['loginFailure'])) {
                 throw new LDAPException($change['loginFailure']);
@@ -89,15 +89,15 @@ final readonly class LDAPProfileSynchronizer
         string $externalId,
         array $profile,
         array $localAccounts,
-        ?LDAPContactEmail $contactEmail = null,
+        ?LDAPIdentityAttributes $identityAttributes = null,
     ): LDAPProfilePlan {
         $key     = LDAPIdentityPersistence::key($connection->id, $externalId);
         $profile = $this->validateProfile($profile);
 
         try {
-            $change = $this->prepareSynchronization($connection, $key, $profile, $localAccounts, $contactEmail);
+            $change = $this->prepareSynchronization($connection, $key, $profile, $localAccounts, $identityAttributes);
 
-            return new LDAPProfilePlan($connection, $externalId, $profile, $localAccounts, $change['status'], $contactEmail);
+            return new LDAPProfilePlan($connection, $externalId, $profile, $localAccounts, $change['status'], $identityAttributes);
         } catch (LDAPException $e) {
             throw $e;
         } catch (Throwable $e) {
@@ -114,7 +114,7 @@ final readonly class LDAPProfileSynchronizer
         $profile = $this->validateProfile($plan->profile);
 
         return $this->identities->transaction(function () use ($plan, $key, $profile): SyncStatus {
-            $change = $this->prepareSynchronization($plan->connection, $key, $profile, $plan->localAccounts, $plan->contactEmail);
+            $change = $this->prepareSynchronization($plan->connection, $key, $profile, $plan->localAccounts, $plan->identityAttributes);
             if ($change['status'] === SyncStatus::Create || $change['status'] === SyncStatus::Update) {
                 $this->saveChange($plan->connection->id, $key, $change);
             }
@@ -129,9 +129,9 @@ final readonly class LDAPProfileSynchronizer
      *
      * @return ProfileChange
      */
-    private function prepareSynchronization(LDAPConnection $connection, string $key, array $profile, array $localAccounts, ?LDAPContactEmail $contactEmail): array
+    private function prepareSynchronization(LDAPConnection $connection, string $key, array $profile, array $localAccounts, ?LDAPIdentityAttributes $identityAttributes): array
     {
-        $change = $this->prepareChange($key, $profile, $connection->provisionUsers, $connection->updateProfile, $localAccounts, contactEmail: $contactEmail);
+        $change = $this->prepareChange($key, $profile, $connection->provisionUsers, $connection->updateProfile, $localAccounts, identityAttributes: $identityAttributes);
         if ($change['fields'] !== []) {
             $this->checkWritableFields($change['fields']);
         }
@@ -153,7 +153,7 @@ final readonly class LDAPProfileSynchronizer
         bool $updateProfile,
         array $localAccounts,
         ?Closure $provisioningProfile = null,
-        ?LDAPContactEmail $contactEmail = null,
+        ?LDAPIdentityAttributes $identityAttributes = null,
     ): array {
         $identity = $this->identities->findIdentity($key);
         $user     = $identity === null ? null : $this->identities->findUser($identity->user_id);
@@ -195,7 +195,7 @@ final readonly class LDAPProfileSynchronizer
         }
 
         $extra        = $identity?->extra;
-        $updatedExtra = $contactEmail === null ? $extra : $contactEmail->merge($extra);
+        $updatedExtra = $identityAttributes === null ? $extra : $identityAttributes->merge($extra);
         $status       = match (true) {
             $user === null                              => SyncStatus::Create,
             $profile !== [] || $updatedExtra !== $extra => SyncStatus::Update,
@@ -204,7 +204,7 @@ final readonly class LDAPProfileSynchronizer
 
         $change = ['status' => $status, 'user' => $user, 'fields' => $profile];
         if ($updatedExtra !== $extra) {
-            $change['contact'] = ['identity' => $identity, 'extra' => $updatedExtra];
+            $change['metadata'] = ['identity' => $identity, 'extra' => $updatedExtra];
         }
 
         return $change;
@@ -234,9 +234,9 @@ final readonly class LDAPProfileSynchronizer
      */
     private function saveChange(string $connectionId, string $key, array $change): User
     {
-        $user    = $change['user'];
-        $profile = $change['fields'];
-        $contact = $change['contact'] ?? null;
+        $user     = $change['user'];
+        $profile  = $change['fields'];
+        $metadata = $change['metadata'] ?? null;
 
         if ($user === null) {
             $userId = $this->users->insert($profile);
@@ -245,15 +245,15 @@ final readonly class LDAPProfileSynchronizer
             }
 
             $user = $this->readBackProfile($userId, $profile);
-            $this->identities->create($connectionId, $key, $userId, $contact['extra'] ?? null);
+            $this->identities->create($connectionId, $key, $userId, $metadata['extra'] ?? null);
             $this->users->addToDefaultGroup($user);
             $user->setIdentities(null);
 
             return $user;
         }
 
-        if ($contact !== null && $contact['identity'] !== null) {
-            $this->identities->updateExtra($contact['identity'], $contact['extra']);
+        if ($metadata !== null && $metadata['identity'] !== null) {
+            $this->identities->updateExtra($metadata['identity'], $metadata['extra']);
             $user->setIdentities(null);
         }
 

@@ -18,23 +18,25 @@ use CodeIgniter\Shield\Entities\UserIdentity;
 use stdClass;
 
 /**
- * A directory contact to synchronize. A null address clears the stored contact.
+ * A snapshot of the configured single-valued attributes on an LDAP identity.
  */
-final readonly class LDAPContactEmail
+final readonly class LDAPIdentityAttributes
 {
-    private const KEY = 'shield_ldap_contact_email';
+    private const KEY = 'shield_ldap_identity_attributes';
 
     /**
+     * @param array<string, string> $values
+     *
      * @internal
      */
-    public function __construct(public ?string $address)
+    public function __construct(public array $values)
     {
     }
 
     /**
-     * Read the contact from the user's LDAP identity for the named connection.
+     * Read a synchronized attribute by its configured key and connection ID.
      */
-    public static function forUser(User $user, string $connectionId): ?string
+    public static function forUser(User $user, string $connectionId, string $key): ?string
     {
         if ($user->id === null) {
             return null;
@@ -44,10 +46,21 @@ final readonly class LDAPContactEmail
             $user->getIdentities(LDAPIdentityPersistence::TYPE),
             static fn (UserIdentity $identity): bool => $identity->name === $connectionId,
         ));
-        $extra = count($links) === 1 ? $links[0]->extra : null;
-        $email = self::decode($extra)->{self::KEY} ?? null;
+        $extra  = count($links) === 1 ? $links[0]->extra : null;
+        $stored = self::decode($extra)->{self::KEY} ?? null;
+        $value  = $stored instanceof stdClass ? $stored->{$key} ?? null : null;
 
-        return is_string($email) ? $email : null;
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if (! $value instanceof stdClass || ! is_string($value->base64 ?? null)) {
+            return null;
+        }
+
+        $decoded = base64_decode($value->base64, true);
+
+        return $decoded === false ? null : $decoded;
     }
 
     /**
@@ -57,14 +70,20 @@ final readonly class LDAPContactEmail
      */
     public static function fromDirectory(LDAPConnection $connection, array $attributes): ?self
     {
-        if ($connection->contactEmailAttribute === null) {
+        if ($connection->identityAttributes === []) {
             return null;
         }
 
-        $values = $attributes[strtolower($connection->contactEmailAttribute)] ?? [];
-        $email  = count($values) === 1 ? trim($values[0], ' ') : '';
+        $snapshot = [];
 
-        return new self(strlen($email) <= 254 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null);
+        foreach ($connection->identityAttributes as $key => $attribute) {
+            $values = $attributes[strtolower($attribute)] ?? [];
+            if (count($values) === 1) {
+                $snapshot[$key] = $values[0];
+            }
+        }
+
+        return new self($snapshot);
     }
 
     /**
@@ -75,11 +94,11 @@ final readonly class LDAPContactEmail
         $metadata = self::decode($extra);
         $key      = self::KEY;
 
-        if ($metadata === null || (($metadata->{$key} ?? null) === $this->address && $this->address !== null)) {
+        if ($metadata === null) {
             return $extra;
         }
 
-        if ($this->address === null) {
+        if ($this->values === []) {
             if (! property_exists($metadata, $key)) {
                 return $extra;
             }
@@ -89,7 +108,12 @@ final readonly class LDAPContactEmail
                 return null;
             }
         } else {
-            $metadata->{$key} = $this->address;
+            $values = array_map(
+                static fn (string $value): array|string => mb_check_encoding($value, 'UTF-8') ? $value : ['base64' => base64_encode($value)],
+                $this->values,
+            );
+            ksort($values, SORT_STRING);
+            $metadata->{$key} = (object) $values;
         }
 
         $encoded = json_encode($metadata, JSON_PRESERVE_ZERO_FRACTION);

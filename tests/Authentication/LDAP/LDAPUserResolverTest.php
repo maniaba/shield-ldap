@@ -391,7 +391,7 @@ final class LDAPUserResolverTest extends DatabaseTestCase
     {
         return [
             'opaque metadata' => ['Local metadata', 'Local metadata'],
-            'contact email'   => ['{"app":true,"shield_ldap_contact_email":"old@example.test"}', '{"app":true}'],
+            'LDAP attributes' => ['{"app":true,"shield_ldap_identity_attributes":{"email":"old@example.test","department":"100"}}', '{"app":true}'],
         ];
     }
 

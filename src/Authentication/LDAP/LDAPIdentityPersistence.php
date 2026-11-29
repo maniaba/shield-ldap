@@ -157,7 +157,7 @@ final readonly class LDAPIdentityPersistence
             throw new LDAPException(LDAPReason::IdentityConflict);
         }
 
-        $extra   = (new LDAPContactEmail(null))->merge($identity->extra);
+        $extra   = (new LDAPIdentityAttributes([]))->merge($identity->extra);
         $changes = ['secret' => $key];
         if ($extra !== $identity->extra) {
             $changes['extra'] = $extra;

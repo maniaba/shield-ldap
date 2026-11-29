@@ -121,13 +121,14 @@ final class NativeLDAPDirectoryIntegrationTest extends TestCase
         }
     }
 
-    public function testUserScanReturnsTheConfiguredContactEmail(): void
+    public function testUserScanReturnsConfiguredIdentityAttributes(): void
     {
-        $connection = $this->connection(contactEmailAttribute: 'mail');
+        $connection = $this->connection(identityAttributes: ['email' => 'mail', 'displayName' => 'cn']);
         $entries    = iterator_to_array((new NativeLDAPDirectory())->scanUsers($connection));
         $attributes = array_column($entries, 'attributes', 'dn');
 
         $this->assertSame(['alice@example.test'], $attributes['uid=alice,' . self::USER_BASE_DN]['mail']);
+        $this->assertSame(['Alice Shared'], $attributes['uid=alice,' . self::USER_BASE_DN]['cn']);
     }
 
     public function testScansMappedGroupMembershipsWhenLoginGroupSyncIsDisabled(): void
@@ -337,6 +338,7 @@ final class NativeLDAPDirectoryIntegrationTest extends TestCase
     /**
      * @param list<string>          $hosts
      * @param array<string, string> $groupMappings
+     * @param array<string, string> $identityAttributes
      */
     private function connection(
         string $encryption = 'starttls',
@@ -344,7 +346,7 @@ final class NativeLDAPDirectoryIntegrationTest extends TestCase
         bool $verifyCertificate = true,
         array $groupMappings = [],
         bool $syncGroupsOnLogin = true,
-        ?string $contactEmailAttribute = null,
+        array $identityAttributes = [],
     ): LDAPConnection {
         $port = getenv($encryption === 'ldaps' ? 'SHIELD_LDAP_TEST_LDAPS_PORT' : 'SHIELD_LDAP_TEST_PORT');
 
@@ -363,7 +365,7 @@ final class NativeLDAPDirectoryIntegrationTest extends TestCase
             verifyCertificate: $verifyCertificate,
             groupMappings: $groupMappings,
             syncGroupsOnLogin: $syncGroupsOnLogin,
-            contactEmailAttribute: $contactEmailAttribute,
+            identityAttributes: $identityAttributes,
         );
     }
 }

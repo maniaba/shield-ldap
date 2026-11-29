@@ -64,16 +64,15 @@ final readonly class LDAPSyncWorkflow
             }
 
             while (($line = fgets($stage)) !== false) {
-                [$externalId, $profile, $email] = $this->decodeUser($line);
-                $username                       = $profile['username'] ?? null;
-                $contact                        = $connection->contactEmailAttribute === null ? null : new LDAPContactEmail($email);
+                [$externalId, $profile, $identityAttributes] = $this->decodeUser($line);
+                $username                                    = $profile['username'] ?? null;
 
                 try {
                     if ($username !== null && ($names[strtolower($username)] ?? 0) > 1) {
                         throw new LDAPException(LDAPReason::IdentityConflict);
                     }
 
-                    $plan   = $this->profiles->plan($connection, $externalId, $profile, $localAccounts, $contact);
+                    $plan   = $this->profiles->plan($connection, $externalId, $profile, $localAccounts, $identityAttributes);
                     $status = $apply ? $this->profiles->apply($plan) : $plan->status;
                 } catch (LDAPException $exception) {
                     $this->reportUserConflict($exception, $reportConflict);
@@ -143,10 +142,11 @@ final readonly class LDAPSyncWorkflow
                 }
 
                 // Use a stream so large scans can spill into temporary storage.
-                $line = json_encode([
+                $identityAttributes = LDAPIdentityAttributes::fromDirectory($connection, $entry['attributes']);
+                $line               = json_encode([
                     base64_encode($externalId),
                     array_map(base64_encode(...), $profile),
-                    LDAPContactEmail::fromDirectory($connection, $entry['attributes'])?->address,
+                    $identityAttributes === null ? null : array_map(base64_encode(...), $identityAttributes->values),
                 ], JSON_THROW_ON_ERROR) . "\n";
                 if (fwrite($stage, $line) !== strlen($line)) {
                     throw new LDAPException(LDAPReason::SynchronizationConflict);
@@ -162,7 +162,7 @@ final readonly class LDAPSyncWorkflow
     }
 
     /**
-     * @return array{string, array<string, string>, ?string}
+     * @return array{string, array<string, string>, ?LDAPIdentityAttributes}
      */
     private function decodeUser(string $line): array
     {
@@ -172,12 +172,12 @@ final readonly class LDAPSyncWorkflow
             throw new LDAPException(LDAPReason::SynchronizationConflict, $exception);
         }
 
-        if (! is_array($row) || ! is_string($row[0] ?? null) || ! is_array($row[1] ?? null)) {
+        if (! is_array($row) || ! is_string($row[0] ?? null) || ! is_array($row[1] ?? null) || ! array_key_exists(2, $row)) {
             throw new LDAPException(LDAPReason::SynchronizationConflict);
         }
 
-        $email = $row[2] ?? null;
-        if ($email !== null && ! is_string($email)) {
+        $attributes = $row[2];
+        if ($attributes !== null && ! is_array($attributes)) {
             throw new LDAPException(LDAPReason::SynchronizationConflict);
         }
 
@@ -186,9 +186,23 @@ final readonly class LDAPSyncWorkflow
             throw new LDAPException(LDAPReason::SynchronizationConflict);
         }
 
-        $profile = [];
+        return [
+            $externalId,
+            $this->decodeValues($row[1]),
+            $attributes === null ? null : new LDAPIdentityAttributes($this->decodeValues($attributes)),
+        ];
+    }
 
-        foreach ($row[1] as $field => $encoded) {
+    /**
+     * @param array<array-key, mixed> $encodedValues
+     *
+     * @return array<string, string>
+     */
+    private function decodeValues(array $encodedValues): array
+    {
+        $values = [];
+
+        foreach ($encodedValues as $field => $encoded) {
             if (! is_string($field) || ! is_string($encoded)) {
                 throw new LDAPException(LDAPReason::SynchronizationConflict);
             }
@@ -198,10 +212,10 @@ final readonly class LDAPSyncWorkflow
                 throw new LDAPException(LDAPReason::SynchronizationConflict);
             }
 
-            $profile[$field] = $value;
+            $values[$field] = $value;
         }
 
-        return [$externalId, $profile, $email];
+        return $values;
     }
 
     /**

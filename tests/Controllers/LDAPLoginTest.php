@@ -26,8 +26,8 @@ use CodeIgniter\Test\FeatureTestTrait;
 use Config\Services;
 use Maniaba\ShieldLDAP\Authentication\Authenticators\LDAP;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPConnection;
-use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPContactEmail;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPDirectoryInterface;
+use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPIdentityAttributes;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPUserResolver;
 use Maniaba\ShieldLDAP\Authentication\LDAP\MultiBaseLDAPDirectoryInterface;
 use Maniaba\ShieldLDAP\Config\AuthLDAP;
@@ -114,13 +114,13 @@ final class LDAPLoginTest extends DatabaseTestCase
         $this->assertNull(session('_ci_old_input'));
     }
 
-    public function testDirectoryLoginStoresTheConfiguredContactInTheLdapIdentity(): void
+    public function testDirectoryLoginStoresConfiguredAttributesInTheLdapIdentity(): void
     {
-        $this->ldap->connections['example']['contactEmailAttribute'] = 'mail';
-        $entry                                                       = $this->entry();
-        $entry['attributes']['mail']                                 = ['directory@example.test'];
+        $this->ldap->connections['example']['identityAttributes'] = ['email' => 'mail', 'department' => 'departmentNumber'];
+        $entry                                                    = $this->entry();
+        $entry['attributes'] += ['mail' => ['directory@example.test'], 'departmentnumber' => ['100']];
         $this->directory->expects($this->once())->method('authenticate')
-            ->with($this->isInstanceOf(LDAPConnection::class), 'dc=example,dc=com', $this->isString(), ['entryUUID', 'uid', 'mail'])
+            ->with($this->isInstanceOf(LDAPConnection::class), 'dc=example,dc=com', $this->isString(), ['entryUUID', 'uid', 'mail', 'departmentNumber'])
             ->willReturn($entry);
 
         $response = $this->post('/login', ['username' => 'directory-user', 'password' => 'directory-secret']);
@@ -128,7 +128,10 @@ final class LDAPLoginTest extends DatabaseTestCase
 
         $user = auth('session')->user();
         $this->assertInstanceOf(User::class, $user);
-        $this->assertSame('directory@example.test', LDAPContactEmail::forUser($user, 'example'));
+        $this->assertSame('directory@example.test', LDAPIdentityAttributes::forUser($user, 'example', 'email'));
+        $this->assertSame('100', LDAPIdentityAttributes::forUser($user, 'example', 'department'));
+        $this->assertNull(LDAPIdentityAttributes::forUser($user, 'example', 'uid'));
+        $this->assertNull(LDAPIdentityAttributes::forUser($user, 'other', 'email'));
         $this->assertNull($user->getEmailIdentity());
     }
 

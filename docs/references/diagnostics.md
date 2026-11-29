@@ -172,7 +172,8 @@ To support `shield:ldap-sync`, implement
 yields users matching `loginFilter` and `eligibilityFilter` from all effective
 user search bases. Use the service account over verified TLS. Yield entries
 with a `dn` and an `attributes` map of lowercase attribute names to lists of
-strings. Include the configured immutable ID and mapped profile attributes.
+strings. Include the configured immutable ID and mapped profile and identity
+attributes.
 Throw `LDAPException` if the scan is incomplete.
 The `ldapUserEnumeration()` service uses this capability on the configured
 directory and can be overridden separately. The native scan exposes

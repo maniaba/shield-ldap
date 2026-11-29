@@ -1,9 +1,9 @@
 # Synchronize Users
 
 Use `shield:ldap-sync` to provision eligible directory accounts and update
-mapped profiles on linked Shield users. The search uses LDAP paged results
-and combines `loginFilter` and `eligibilityFilter` across the configured
-`userBaseDn` values, or `baseDn` when `userBaseDn` is omitted.
+mapped profiles and identity attributes on linked Shield users. The search
+uses LDAP paged results and combines `loginFilter` and `eligibilityFilter`
+across the configured `userBaseDn` values, or `baseDn` when `userBaseDn` is omitted.
 
 ```console
 php spark shield:ldap-sync corporate
@@ -15,6 +15,7 @@ php spark shield:ldap-sync corporate --apply
 | `provisionUsers` | Set to `true` to create Shield accounts for eligible directory entries with no existing link. New users receive Shield’s configured default group. |
 | `updateProfile` | Set to `true` to apply mappings to existing linked accounts. Mappings also apply when creating accounts. |
 | `profileAttributes` | Maps writable Shield fields to LDAP attributes. Map `username` when provisioning users. |
+| `identityAttributes` | Maps single-valued LDAP attributes to metadata in the user's LDAP identity. Attribute-only updates appear in the preview. |
 
 Synchronization matches existing links by immutable directory identifier and
 skips reserved local accounts. If an existing Shield username conflicts with
@@ -39,10 +40,10 @@ users already processed. Deleted or disabled directory accounts keep their
 current local status. Review and update their Shield access through your
 application’s offboarding process.
 
-The command stages mapped profile values in memory up to PHP’s
+The command stages mapped profile and identity values in memory up to PHP’s
 `php://temp` threshold of 2 MiB. Larger scans can spill into PHP’s system
 temporary directory. Use a restricted temporary directory on the host when
-processing sensitive profile attributes.
+processing sensitive directory attributes.
 
 ## Synchronize Only Groups
 
