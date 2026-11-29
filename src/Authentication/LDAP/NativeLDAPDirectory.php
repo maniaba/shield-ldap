@@ -79,7 +79,7 @@ final class NativeLDAPDirectory implements MultiBaseLDAPDirectoryInterface, LDAP
             throw new LDAPException(LDAPReason::InvalidCredentials);
         }
 
-        $attributes[] = $connection->externalIdAttribute;
+        $attributes = array_values(array_unique([...$attributes, $connection->externalIdAttribute]));
         $this->validateSearch($baseDn, $filter, $attributes);
         LDAPFilter::validate($eligibilityFilter);
 
@@ -196,7 +196,7 @@ final class NativeLDAPDirectory implements MultiBaseLDAPDirectoryInterface, LDAP
             $filter     = LDAPFilter::all($connection->loginFilter, $connection->eligibilityFilter);
             $attributes = [$connection->externalIdAttribute];
             if (! $groupsOnly) {
-                $attributes = array_values(array_unique([...$attributes, ...array_values($connection->profileAttributes)]));
+                $attributes = array_values(array_unique([...$attributes, ...$connection->synchronizedAttributeNames()]));
             }
             $this->validateSearch($baseDn, $filter, $attributes);
 

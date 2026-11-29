@@ -22,6 +22,7 @@ use CodeIgniter\Shield\Models\UserModel;
 use CodeIgniter\Shield\Result;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPDirectoryInterface;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPFilter;
+use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPIdentityAttributes;
 use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPUserResolver;
 use Maniaba\ShieldLDAP\Authentication\LDAP\MultiBaseLDAPDirectoryInterface;
 use Maniaba\ShieldLDAP\Config\AuthLDAP;
@@ -214,7 +215,7 @@ class LDAP extends Session
         }
 
         $includeProfile = $connection->syncProfileOnLogin || $connection->provisionUsers;
-        $attributes     = $includeProfile ? array_values($connection->profileAttributes) : [];
+        $attributes     = $includeProfile ? $connection->synchronizedAttributeNames() : [];
         $filter         = LDAPFilter::all($connection->loginFilter, LDAPFilter::any(...$predicates));
         $entry          = $directory->authenticate(
             $connection,
@@ -246,6 +247,7 @@ class LDAP extends Session
             $this->localAccounts,
             $matchedGroups,
             ! $connection->syncProfileOnLogin && $connection->provisionUsers ? $readProfile : null,
+            $includeProfile ? LDAPIdentityAttributes::fromDirectory($connection, $entry['attributes']) : null,
         );
     }
 

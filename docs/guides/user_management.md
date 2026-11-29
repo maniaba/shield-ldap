@@ -32,8 +32,8 @@ Mapped attributes must have at most one value. If a mapped attribute
 has no value, the mapping skips that field. Set `'updateProfile' => false`
 to apply the mapping only when provisioning. The mapper leaves
 unmapped fields and Shield's password and email identities under
-application control. Store directory contact information in a dedicated
-profile field such as `directory_email`.
+application control. For application data stored on the LDAP identity, see
+[Synchronize LDAP identity attributes](#synchronize-ldap-identity-attributes).
 
 LDAP provisioning assigns Shield's configured `AuthGroups.defaultGroup` to new
 users, as Shield's `shield:user create` does. Provisioning does not trigger the
@@ -53,6 +53,49 @@ standard login event.
 Use `shield:ldap-sync` from a trusted administrative shell to preview and apply
 provisioning and mapped profile updates in bulk.
 [Synchronize Users](../commands/ldap-sync.md)
+
+## Synchronize LDAP Identity Attributes
+
+Set `identityAttributes` on a connection in **app/Config/AuthLDAP.php**.
+Each key is the name the application reads, and each value is the LDAP
+attribute name.
+
+```php
+'identityAttributes' => [
+    'email'          => 'mail',
+    'department'     => 'departmentNumber',
+    'employeeNumber' => 'employeeNumber',
+],
+```
+
+Declare an entry in the map before overriding it through the environment,
+for example with `authldap.connections.corporate.identityAttributes.email`.
+Map only attributes your application should retain.
+The native driver accepts up to 64 requested attributes per search, including
+the immutable ID and any mapped profile fields.
+
+The package stores a snapshot in `extra` on the user's `ldap` identity
+for that connection. It synchronizes during provisioning, sign-in profile
+updates, and `shield:ldap-sync`, using the same settings as profile
+synchronization. A snapshot includes only configured attributes with exactly
+one value. When the next snapshot is saved, it drops values that are missing,
+have multiple values, or are no longer mapped. An empty map disables attribute
+synchronization. Group-only sync leaves the snapshot in place.
+
+Shield LDAP preserves unrelated JSON metadata and skips writes to opaque
+metadata. Repairing a link clears the previous account's snapshot.
+
+Read a value by its configured key and connection ID.
+
+```php
+use Maniaba\ShieldLDAP\Authentication\LDAP\LDAPIdentityAttributes;
+
+$user = auth()->user();
+$email = $user === null ? null : LDAPIdentityAttributes::forUser($user, 'corporate', 'email');
+```
+
+`forUser()` returns the stored string or `null` when the key or unique LDAP
+link is missing. Shield's `$user->email` comes from its email/password identity.
 
 ## Linking an Existing Shield User
 

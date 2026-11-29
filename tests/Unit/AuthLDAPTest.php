@@ -45,6 +45,7 @@ final class AuthLDAPTest extends TestCase
         'groupMappings'       => ['user' => 'cn=users,ou=groups,dc=example,dc=test'],
         'syncGroupsOnLogin'   => true,
         'syncProfileOnLogin'  => true,
+        'identityAttributes'  => ['employeeNumber' => 'employeeNumber', 'directoryEmail' => 'mail'],
     ];
 
     public function testDefaultConfigurationHasNoConnections(): void
@@ -116,13 +117,14 @@ final class AuthLDAPTest extends TestCase
     public function testLoadsNestedEnvironmentOverrides(string $separator): void
     {
         $overrides = [
-            'authldap.connections.corporate.bindPassword'       => 'environment-test-password',
-            'authldap.connections.corporate.hosts.0'            => 'ldap-env.example.test',
-            'authldap.connections.corporate.port'               => '1636',
-            'authldap.connections.corporate.provisionUsers'     => 'false',
-            'authldap.connections.corporate.verifyCertificate'  => 'false',
-            'authldap.connections.corporate.syncGroupsOnLogin'  => 'false',
-            'authldap.connections.corporate.syncProfileOnLogin' => 'false',
+            'authldap.connections.corporate.bindPassword'                      => 'environment-test-password',
+            'authldap.connections.corporate.hosts.0'                           => 'ldap-env.example.test',
+            'authldap.connections.corporate.port'                              => '1636',
+            'authldap.connections.corporate.provisionUsers'                    => 'false',
+            'authldap.connections.corporate.verifyCertificate'                 => 'false',
+            'authldap.connections.corporate.syncGroupsOnLogin'                 => 'false',
+            'authldap.connections.corporate.syncProfileOnLogin'                => 'false',
+            'authldap.connections.corporate.identityAttributes.directoryEmail' => 'userPrincipalName',
         ];
 
         $original = [];
@@ -149,6 +151,7 @@ final class AuthLDAPTest extends TestCase
             $this->assertFalse($connection->verifyCertificate);
             $this->assertFalse($connection->syncGroupsOnLogin);
             $this->assertFalse($connection->syncProfileOnLogin);
+            $this->assertSame(['employeeNumber' => 'employeeNumber', 'directoryEmail' => 'userPrincipalName'], $connection->identityAttributes);
         } finally {
             foreach ($original as $key => $value) {
                 putenv($value === false ? $key : $key . '=' . $value);
@@ -234,6 +237,12 @@ final class AuthLDAPTest extends TestCase
         yield 'invalid certificate verification type' => [['verifyCertificate' => 'not-a-bool']];
 
         yield 'group mappings as list' => [['groupMappings' => ['cn=users,dc=example,dc=test']]];
+
+        yield 'identity attributes as list' => [['identityAttributes' => ['mail']]];
+
+        yield 'identity attribute as array' => [['identityAttributes' => ['email' => ['mail']]]];
+
+        yield 'blank identity attribute key' => [['identityAttributes' => [' ' => 'mail']]];
 
         yield 'empty Shield group key' => [['groupMappings' => ['' => 'cn=users,dc=example,dc=test']]];
 
