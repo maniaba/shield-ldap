@@ -11,7 +11,7 @@ Install Shield and set up its database tables first. Shield LDAP requires PHP
 compatible CodeIgniter 4 release. The native transport requires PHP's `ldap`
 extension linked against OpenLDAP.
 
-Install a stable release from Packagist with Composer once one is available.
+Install a stable release from Packagist with Composer.
 
 ```console
 composer require maniaba/shield-ldap
@@ -27,6 +27,9 @@ See the [Shield LDAP User Guide](https://maniaba.github.io/shield-ldap/latest/) 
 installation, configuration, and web login. The [guide source](docs/index.md)
 is available in this repository. See the [changelog](CHANGELOG.md) for release
 changes.
+
+Version 1.1 adds optional synchronization of selected LDAP attributes into the
+linked Shield identity. [Configure LDAP identity attributes](docs/guides/user_management.md#synchronize-ldap-identity-attributes)
 
 ## Contributing
 

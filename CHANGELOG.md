@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.1.0
+
+### Added
+
+- Configure `identityAttributes` per LDAP connection to store selected
+  single-valued directory attributes in `extra` on the linked LDAP identity.
+  Synchronization runs during provisioning, sign-in profile updates, and
+  `shield:ldap-sync`. Spark previews show identity attribute changes.
+- Read a synchronized attribute from a Shield user with
+  `LDAPIdentityAttributes::forUser($user, $connectionId, $key)`.
+
+Identity attribute synchronization is opt-in and uses Shield's existing
+identity table. See the [user management guide](docs/guides/user_management.md#synchronize-ldap-identity-attributes)
+for configuration and upgrade details.
+
 ## v1.0.0
 
 Initial stable release of Shield LDAP for CodeIgniter Shield.

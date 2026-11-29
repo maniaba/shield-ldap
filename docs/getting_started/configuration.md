@@ -153,6 +153,22 @@ identifier according to its schema. The identifier must be unique, readable, and
 stable across account renames and moves. See [Login Eligibility](../guides/login_eligibility.md)
 and the [configuration reference](../references/configuration.md).
 
+## Synchronize LDAP Identity Attributes
+
+In Shield LDAP 1.1 and later, add `identityAttributes` to a connection to store
+selected single-valued attributes on the linked LDAP identity. The key is the
+name your application reads, and the value is the LDAP attribute name.
+
+```php
+'identityAttributes' => [
+    'email'       => 'mail',
+    'displayName' => 'displayName',
+],
+```
+
+See the [user management guide](../guides/user_management.md#synchronize-ldap-identity-attributes)
+for synchronization rules and how to read the stored values from a Shield user.
+
 ## Multiple Search Bases
 
 Set `userBaseDn` to a list of 1 to 10 distinguished names to configure the user
