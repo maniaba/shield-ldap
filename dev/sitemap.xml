@@ -56,4 +56,8 @@
          <loc>https://maniaba.github.io/shield-ldap/dev/references/testing/</loc>
          <lastmod>2026-11-29</lastmod>
     </url>
+    <url>
+         <loc>https://maniaba.github.io/shield-ldap/dev/upgrading/1.0-to-1.1.0/</loc>
+         <lastmod>2026-11-29</lastmod>
+    </url>
 </urlset>
