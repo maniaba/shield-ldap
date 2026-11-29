@@ -73,6 +73,14 @@ final readonly class LDAPIdentityPersistence
     }
 
     /**
+     * Refresh the user entity after an identity write.
+     */
+    public function refreshUserIdentities(User $user): void
+    {
+        $user->setIdentities($this->identities->getIdentities($user));
+    }
+
+    /**
      * Require the local user to exist and be visible to the user provider.
      */
     public function findUser(int|string $userId): User

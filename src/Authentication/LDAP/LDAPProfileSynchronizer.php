@@ -247,14 +247,14 @@ final readonly class LDAPProfileSynchronizer
             $user = $this->readBackProfile($userId, $profile);
             $this->identities->create($connectionId, $key, $userId, $metadata['extra'] ?? null);
             $this->users->addToDefaultGroup($user);
-            $user->setIdentities(null);
+            $this->identities->refreshUserIdentities($user);
 
             return $user;
         }
 
         if ($metadata !== null && $metadata['identity'] !== null) {
             $this->identities->updateExtra($metadata['identity'], $metadata['extra']);
-            $user->setIdentities(null);
+            $this->identities->refreshUserIdentities($user);
         }
 
         if ($profile === []) {
