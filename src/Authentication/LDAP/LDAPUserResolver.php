@@ -43,7 +43,7 @@ final readonly class LDAPUserResolver
      * Resolve an immutable directory ID after credential and access checks.
      *
      * Profile keys must be explicitly mapped to writable UserModel columns.
-     * LDAP contact addresses cannot modify the local email/password identity.
+     * LDAP identity attributes are stored in the directory identity's metadata.
      *
      * @param array<string, string|null>              $profile
      * @param array<array-key, int|string>            $localAccounts
@@ -59,8 +59,9 @@ final readonly class LDAPUserResolver
         array $localAccounts = [],
         ?array $groups = null,
         ?Closure $provisioningProfile = null,
+        ?LDAPIdentityAttributes $identityAttributes = null,
     ): User {
-        return $this->profiles->resolve($connectionId, $externalId, $profile, $provision, $updateProfile, $localAccounts, $groups, $provisioningProfile);
+        return $this->profiles->resolve($connectionId, $externalId, $profile, $provision, $updateProfile, $localAccounts, $groups, $provisioningProfile, $identityAttributes);
     }
 
     /**

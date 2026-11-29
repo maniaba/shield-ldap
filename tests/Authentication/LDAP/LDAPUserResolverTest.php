@@ -32,6 +32,7 @@ use Maniaba\ShieldLDAP\Authentication\LDAP\SyncStatus;
 use Maniaba\ShieldLDAP\Exceptions\LDAPException;
 use Maniaba\ShieldLDAP\Exceptions\LDAPReason;
 use Maniaba\ShieldLDAP\Tests\DatabaseTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 
 /**
@@ -348,7 +349,8 @@ final class LDAPUserResolverTest extends DatabaseTestCase
         $this->assertSame(LinkStatus::AlreadyLinked, $links->inspectLink($user, 'corporate', 'new-id'));
     }
 
-    public function testReplaceLinkUpdatesOnlyTheSelectedIdentityAndIsIdempotent(): void
+    #[DataProvider('provideReplaceLinkUpdatesOnlyTheSelectedIdentityAndIsIdempotent')]
+    public function testReplaceLinkUpdatesOnlyTheSelectedIdentityAndIsIdempotent(string $extra, string $expectedExtra): void
     {
         $users      = model(UserModel::class);
         $identities = model(UserIdentityModel::class);
@@ -363,7 +365,7 @@ final class LDAPUserResolverTest extends DatabaseTestCase
         $oldKey = hash('sha256', "corporate\0old-id");
         $old    = $identities->getIdentityBySecret(LDAPUserResolver::ID_TYPE, $oldKey);
         $this->assertInstanceOf(UserIdentity::class, $old);
-        $identities->update($old->id, new UserIdentity(['extra' => 'Local metadata']));
+        $identities->update($old->id, new UserIdentity(['extra' => $extra]));
 
         $this->assertTrue($resolver->replaceLink('corporate', 'new-id', $userId, 'existing'));
         $this->assertFalse($resolver->replaceLink('corporate', 'new-id', $userId, 'existing'));
@@ -372,7 +374,7 @@ final class LDAPUserResolverTest extends DatabaseTestCase
         $updated = $identities->find($old->id);
         $this->assertInstanceOf(UserIdentity::class, $updated);
         $this->assertSame(hash('sha256', "corporate\0new-id"), $updated->secret);
-        $this->assertSame('Local metadata', $updated->extra);
+        $this->assertSame($expectedExtra, $updated->extra);
         $this->assertSame($userId, $resolver->resolve('partner', 'partner-id')->id);
 
         $resolved = $resolver->resolve('corporate', 'new-id');
@@ -380,6 +382,17 @@ final class LDAPUserResolverTest extends DatabaseTestCase
         $this->assertSame('existing@example.test', $resolved->email);
         $this->assertTrue(password_verify('local-password', $resolved->password_hash));
         $this->seeNumRecords(3, $this->tables['identities'], ['user_id' => $userId]);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function provideReplaceLinkUpdatesOnlyTheSelectedIdentityAndIsIdempotent(): iterable
+    {
+        return [
+            'opaque metadata' => ['Local metadata', 'Local metadata'],
+            'LDAP attributes' => ['{"app":true,"shield_ldap_identity_attributes":{"email":"old@example.test","department":"100"}}', '{"app":true}'],
+        ];
     }
 
     public function testCannotReplaceMissingLink(): void

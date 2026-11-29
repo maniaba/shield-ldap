@@ -33,8 +33,9 @@ final readonly class LDAPConnection
      * @param array<int, string>         $hosts
      * @param list<string>|string|null   $userBaseDn
      * @param array<int, string>         $loginAttributes
-     * @param array<string, string>      $profileAttributes Local user field to LDAP attribute
-     * @param array<string, string>|null $groupMappings     Shield group key to LDAP group DN
+     * @param array<string, string>      $profileAttributes  Local user field to LDAP attribute
+     * @param array<string, string>|null $groupMappings      Shield group key to LDAP group DN
+     * @param array<string, string>      $identityAttributes Identity metadata key to LDAP attribute
      *
      * @throws LDAPException If the connection settings are invalid.
      */
@@ -60,6 +61,7 @@ final readonly class LDAPConnection
         public ?array $groupMappings = null,
         public bool $syncGroupsOnLogin = true,
         public bool $syncProfileOnLogin = true,
+        public array $identityAttributes = [],
     ) {
         $mappings = $groupMappings ?? [];
 
@@ -73,6 +75,13 @@ final readonly class LDAPConnection
             || array_filter($hosts, is_string(...)) !== $hosts
             || array_filter($loginAttributes, is_string(...)) !== $loginAttributes
             || array_filter($profileAttributes, is_string(...)) !== $profileAttributes
+            || array_filter($identityAttributes, is_string(...)) !== $identityAttributes
+            || array_filter($identityAttributes, is_string(...), ARRAY_FILTER_USE_KEY) !== $identityAttributes
+            || array_filter(
+                $identityAttributes,
+                static fn (string $key): bool => trim($key) !== '' && ! str_contains($key, "\0") && mb_check_encoding($key, 'UTF-8'),
+                ARRAY_FILTER_USE_KEY,
+            ) !== $identityAttributes
             || array_filter($mappings, is_string(...)) !== $mappings
             || array_filter($mappings, is_string(...), ARRAY_FILTER_USE_KEY) !== $mappings
         ) {
@@ -101,7 +110,7 @@ final readonly class LDAPConnection
         LDAPFilter::validate($loginFilter);
         LDAPFilter::validate($eligibilityFilter);
 
-        foreach ([$externalIdAttribute, ...$loginAttributes, ...array_values($profileAttributes)] as $attribute) {
+        foreach ([$externalIdAttribute, ...$loginAttributes, ...$this->synchronizedAttributeNames()] as $attribute) {
             LDAPFilter::validateAttribute($attribute);
         }
 
@@ -113,6 +122,16 @@ final readonly class LDAPConnection
 
         // A closure keeps the secret out of JSON, var_export(), and serialization.
         $this->readBindPassword = static fn (): string => $bindPassword;
+    }
+
+    /**
+     * @return list<string>
+     *
+     * @internal
+     */
+    public function synchronizedAttributeNames(): array
+    {
+        return [...array_values($this->profileAttributes), ...array_values($this->identityAttributes)];
     }
 
     /**
